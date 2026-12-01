@@ -142,4 +142,4 @@ Because the generator uses a fixed seed (`42`), everyone gets exactly the same d
 
 ---
 
-*Author: [Your Name] · [LinkedIn](https://www.linkedin.com/) · [Email]*
+*Author: [Nhi Nguyen Tran Thao] · [Email]*
