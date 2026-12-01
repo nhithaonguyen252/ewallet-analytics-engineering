@@ -1,0 +1,16 @@
+# data & warehouse (regenerate with the scripts)
+raw_data/
+*.duckdb
+*.duckdb.wal
+*.csv
+
+# dbt artifacts
+target/
+dbt_packages/
+logs/
+
+# python / OS
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+.DS_Store

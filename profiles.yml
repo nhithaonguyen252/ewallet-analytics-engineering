@@ -1,0 +1,8 @@
+# dbt looks for profiles.yml in the current folder first, so run dbt from the project root.
+ewallet:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: warehouse.duckdb
+      threads: 4

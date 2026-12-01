@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: dim_users
+    description: "Users with signup cohort month. Grain: one row per user."
+    columns:
+      - name: user_id
+        tests:
+          - unique
+          - not_null
+      - name: signup_month
+        description: First day of the month the user registered. Used as the cohort key for retention.
+        tests:
+          - not_null
+
+  - name: dim_merchants
+    description: "Merchants. Grain: one row per merchant."
+    columns:
+      - name: merchant_id
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_transactions
+    description: >
+      Fact table of transaction attempts. Grain: one row per attempt (txn_id), including
+      failed attempts and retries. Use is_success to keep successful ones only.
+    columns:
+      - name: txn_id
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: merchant_id
+        description: NULL for transfers (valid).
+        tests:
+          - relationships:
+              to: ref('dim_merchants')
+              field: merchant_id
+      - name: is_success
+        description: True when status = 'success'.
+        tests:
+          - not_null
+      - name: has_voucher
+        description: True when a voucher was redeemed on this transaction.
+        tests:
+          - not_null
+
+  - name: fct_app_events
+    description: "Fact table of app events. Grain: one row per event (event_id)."
+    columns:
+      - name: event_id
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_user_monthly_activity
+    description: >
+      One row per user per month with at least one successful transaction.
+      Single source of truth for the "active user" definition (successful transaction in the month).
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: active_month
+        tests:
+          - not_null

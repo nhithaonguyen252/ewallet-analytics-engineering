@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: >
+      Cleaned transactions. Grain: one row per transaction attempt (txn_id).
+      Duplicated txn_id removed and status standardised to lower case.
+    columns:
+      - name: txn_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        description: User who made the transaction.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_users')
+              field: user_id
+      - name: merchant_id
+        description: Merchant paid. NULL for peer-to-peer transfers, which is valid by business rule.
+        tests:
+          - relationships:
+              to: ref('stg_merchants')
+              field: merchant_id
+      - name: service
+        description: Wallet service used.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['qr_payment', 'transfer', 'topup', 'bill', 'movie', 'bus']
+      - name: amount
+        description: Transaction amount in VND.
+        tests:
+          - not_null
+      - name: status
+        description: Outcome of the transaction, lower case.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['success', 'failed']
+      - name: txn_time
+        description: Timestamp of the transaction.
+        tests:
+          - not_null
+
+  - name: stg_users
+    description: "Users. Grain: one row per user."
+    columns:
+      - name: user_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: signup_date
+        description: Date the user registered.
+        tests:
+          - not_null
+      - name: age_group
+        tests:
+          - accepted_values:
+              values: ['18-24', '25-34', '35-44', '45+']
+      - name: signup_channel
+        description: Acquisition channel.
+        tests:
+          - accepted_values:
+              values: ['organic', 'referral', 'ads', 'partner']
+
+  - name: stg_merchants
+    description: "Merchants. Grain: one row per merchant. Category standardised to 6 industries."
+    columns:
+      - name: merchant_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: category
+        description: Merchant industry.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['F&B', 'Retail', 'Telco', 'Utility', 'Entertainment', 'Transport']
+
+  - name: stg_app_events
+    description: >
+      App events. Grain: one row per event (event_id). Rows with a missing user_id are kept
+      and flagged with is_user_missing, because they still belong to a session.
+    columns:
+      - name: event_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        description: >
+          User who triggered the event. KNOWN ISSUE: about 1% NULL. This test is set to
+          warn (not fail) on purpose: the issue is documented and handled downstream.
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: session_id
+        description: App session identifier. Always present.
+        tests:
+          - not_null
+      - name: event_type
+        tests:
+          - accepted_values:
+              values: ['open_app', 'view_service', 'click_pay']
+      - name: is_user_missing
+        description: True when user_id is NULL. Exclude these rows from user-level metrics.
+
+  - name: stg_promotions
+    description: "Voucher campaigns. Grain: one row per voucher_id."
+    columns:
+      - name: voucher_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_promo_redemptions
+    description: "Voucher redemptions. Grain: one row per redeemed transaction (txn_id)."
+    columns:
+      - name: redemption_id
+        tests:
+          - unique
+          - not_null
+      - name: txn_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('stg_transactions')
+              field: txn_id

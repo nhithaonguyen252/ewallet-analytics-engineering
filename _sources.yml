@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw synthetic e-wallet data, loaded as-is from CSV by scripts/load_raw.py.
+      Never modified: all cleaning happens in the staging layer.
+    schema: raw
+    tables:
+      - name: users
+        description: One row per registered user.
+      - name: merchants
+        description: One row per merchant.
+      - name: transactions
+        description: One row per transaction attempt. Contains duplicated txn_id and mixed-case status (known issues).
+      - name: app_events
+        description: One row per in-app event. About 1% of rows have a NULL user_id (known issue).
+      - name: promotions
+        description: One row per voucher campaign.
+      - name: promo_redemptions
+        description: One row per voucher redeemed on a transaction.
