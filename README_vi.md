@@ -36,7 +36,10 @@ staging  (stg_*, view)                  làm sạch: bỏ trùng, chuẩn hóa, 
 marts    (dim_*, fct_*, bảng)           grain rõ ràng, dùng lại được, có test và tài liệu
    │
    ▼
-phân tích (SQL trong notebook)          trả lời 9 câu hỏi, chỉ hỏi trên marts
+metrics  (metric_*, bảng)               9 câu hỏi kinh doanh thành các model dùng lại được, có test
+   │
+   ▼
+BI / notebook                           dashboard và phân tích đọc từ metrics, không đọc dữ liệu thô
 ```
 
 | Model | Grain (một dòng = ?) |
@@ -62,13 +65,14 @@ Không phải lỗi: `merchant_id` null ở mọi giao dịch `transfer` (chuy�
 
 ## Kiểm thử
 
-**54 test tự động** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, cộng các test riêng cho quy tắc nghiệp vụ và grain:
+**77 test tự động** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, cộng các test riêng cho quy tắc nghiệp vụ và grain:
 
 - không có giao dịch trước ngày đăng ký
 - voucher chỉ gắn với giao dịch thành công
 - số tiền luôn dương
 - JOIN voucher không làm đổi số dòng của `fct_transactions`
 - `fct_user_monthly_activity` chỉ có một dòng cho mỗi người dùng mỗi tháng
+- logic chỉ số: MAU theo định nghĩa B không bao giờ thấp hơn định nghĩa A, retention luôn nằm trong khoảng 0 đến 1, và một bước funnel không thể có thêm phiên so với bước trước
 
 Test thiếu `user_id` ở `stg_app_events` được đặt mức `warn` thay vì `error` có chủ đích: đây là vấn đề đã biết, đã ghi nhận và được xử lý ở các lớp sau.
 
@@ -82,6 +86,22 @@ Test thiếu `user_id` ở `stg_app_events` được đặt mức `warn` thay v�
 | Retention tháng *k* | tỷ lệ người trong cohort có ≥ 1 giao dịch thành công ở tháng thứ *k* sau tháng đăng ký. Mẫu số chỉ gồm người đã đủ thời gian quan sát (tránh sai lệch do dữ liệu bị cắt cuối kỳ) |
 | Funnel | `open_app → view_service → click_pay → giao dịch thành công`, đếm theo **phiên** (thành công là giao dịch của cùng user và dịch vụ trong vòng 120 giây sau khi bấm) |
 | Thử lại | giao dịch kế tiếp của cùng user và dịch vụ trong vòng 10 phút sau một giao dịch fail gốc |
+
+## Tầng metric
+
+Mỗi câu hỏi kinh doanh được cài **đúng một lần** thành model dbt trong `models/metrics/`, nên mọi dashboard, analyst hay trợ lý AI đều đọc cùng một con số:
+
+| Model | Trả lời câu hỏi |
+|---|---|
+| `metric_mau_by_definition` | MAU thay đổi bao nhiêu theo định nghĩa "active"? |
+| `metric_monthly_gmv` | GMV, số giao dịch trên mỗi người dùng (mùa vụ) và tăng trưởng YoY |
+| `metric_activation` | Người dùng mới mất bao lâu để có giao dịch thành công đầu tiên? |
+| `metric_funnel` | Phiên rớt nhiều nhất ở đâu giữa mở app và thanh toán? |
+| `metric_retention` | Retention theo kênh đăng ký và theo cohort tháng đăng ký |
+| `metric_cross_service` / `metric_service_adoption` | Người dùng nhiều dịch vụ có giữ chân tốt hơn không? |
+| `metric_payment_failure` | Tỷ lệ fail theo dịch vụ và theo giờ |
+| `metric_retry` | Người dùng có thử lại sau khi fail không, và có thành công không? |
+| `metric_voucher_by_age` | Ai dùng voucher, và giá trị giao dịch có đổi không? |
 
 ## Phát hiện chính
 
@@ -114,6 +134,7 @@ python data_generation/generate_wallet_data.py   # 1. sinh CSV giả lập vào 
 python scripts/load_raw.py                       # 2. nạp CSV vào DuckDB (schema raw)
 
 dbt build                                        # 3. chạy toàn bộ model và test
+python scripts/export_metrics.py                 #    (tuỳ chọn) xuất bảng metric ra exports/*.csv cho công cụ BI
 dbt docs generate && dbt docs serve              # 4. xem tài liệu và sơ đồ lineage
 ```
 
@@ -126,20 +147,23 @@ Vì dùng seed cố định (`42`), ai chạy cũng ra đúng dữ liệu và đ
 ```
 ├── data_generation/generate_wallet_data.py   script sinh dữ liệu giả lập
 ├── scripts/load_raw.py                        nạp CSV vào DuckDB
+├── scripts/export_metrics.py                  xuất bảng metric ra CSV
 ├── models/
 │   ├── staging/                               model stg_*, sources, test
-│   └── marts/                                 model dim_*, fct_*, test, tài liệu
+│   ├── marts/                                 model dim_*, fct_*, test, tài liệu
+│   └── metrics/                               model metric_* (9 câu hỏi kinh doanh)
 ├── tests/                                     test riêng (quy tắc nghiệp vụ)
 └── notebooks/01_exploration_and_analysis.ipynb
 ```
 
 ## Roadmap
 
-- [ ] Metric / semantic layer (một định nghĩa cho mỗi KPI, dùng lại ở nhiều công cụ)
+- [x] Tầng metric: 9 câu hỏi kinh doanh thành model dbt có test
+- [ ] Semantic layer (ví dụ dbt Semantic Layer / MetricFlow) để công cụ BI và trợ lý AI truy vấn chỉ số theo tên
 - [ ] Dashboard 5 trang: Tổng quan, Activation & Funnel, Retention, Sức khỏe thanh toán, Khuyến mãi
 - [ ] Đánh giá LLM trả lời câu hỏi bằng text-to-SQL trên các marts và ghi lại định nghĩa nào còn thiếu khiến AI trả lời sai
 - [ ] Orchestration (Airflow / n8n) và CI chạy `dbt build` cho mỗi pull request
 
 ---
 
-*Tác giả: [Nguyễn Trần Thảo Nhi] 
+*Tác giả: [Tên của bạn] · [LinkedIn](https://www.linkedin.com/) · [Email]*

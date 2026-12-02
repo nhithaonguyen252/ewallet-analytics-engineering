@@ -16,20 +16,23 @@ models:
         tests:
           - not_null
           - relationships:
-              to: ref('stg_users')
-              field: user_id
+              arguments:
+                to: ref('stg_users')
+                field: user_id
       - name: merchant_id
         description: Merchant paid. NULL for peer-to-peer transfers, which is valid by business rule.
         tests:
           - relationships:
-              to: ref('stg_merchants')
-              field: merchant_id
+              arguments:
+                to: ref('stg_merchants')
+                field: merchant_id
       - name: service
         description: Wallet service used.
         tests:
           - not_null
           - accepted_values:
-              values: ['qr_payment', 'transfer', 'topup', 'bill', 'movie', 'bus']
+              arguments:
+                values: ['qr_payment', 'transfer', 'topup', 'bill', 'movie', 'bus']
       - name: amount
         description: Transaction amount in VND.
         tests:
@@ -39,7 +42,8 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ['success', 'failed']
+              arguments:
+                values: ['success', 'failed']
       - name: txn_time
         description: Timestamp of the transaction.
         tests:
@@ -60,12 +64,14 @@ models:
       - name: age_group
         tests:
           - accepted_values:
-              values: ['18-24', '25-34', '35-44', '45+']
+              arguments:
+                values: ['18-24', '25-34', '35-44', '45+']
       - name: signup_channel
         description: Acquisition channel.
         tests:
           - accepted_values:
-              values: ['organic', 'referral', 'ads', 'partner']
+              arguments:
+                values: ['organic', 'referral', 'ads', 'partner']
 
   - name: stg_merchants
     description: "Merchants. Grain: one row per merchant. Category standardised to 6 industries."
@@ -80,7 +86,8 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ['F&B', 'Retail', 'Telco', 'Utility', 'Entertainment', 'Transport']
+              arguments:
+                values: ['F&B', 'Retail', 'Telco', 'Utility', 'Entertainment', 'Transport']
 
   - name: stg_app_events
     description: >
@@ -107,7 +114,8 @@ models:
       - name: event_type
         tests:
           - accepted_values:
-              values: ['open_app', 'view_service', 'click_pay']
+              arguments:
+                values: ['open_app', 'view_service', 'click_pay']
       - name: is_user_missing
         description: True when user_id is NULL. Exclude these rows from user-level metrics.
 
@@ -131,5 +139,6 @@ models:
           - unique
           - not_null
           - relationships:
-              to: ref('stg_transactions')
-              field: txn_id
+              arguments:
+                to: ref('stg_transactions')
+                field: txn_id

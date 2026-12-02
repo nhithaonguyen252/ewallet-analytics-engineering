@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: metric_mau_by_definition
+    description: >
+      Monthly active users under three definitions of "active". Definition A (successful transaction)
+      is the proposed company standard. Grain: one row per month.
+    columns:
+      - name: activity_month
+        tests:
+          - unique
+          - not_null
+      - name: mau_successful_txn
+        description: Users with at least one successful transaction in the month (definition A).
+        tests:
+          - not_null
+      - name: mau_any_txn
+        description: Users with at least one transaction of any status (definition B).
+      - name: mau_app_open
+        description: Users who opened the app, excluding events with unknown user_id (definition C).
+
+  - name: metric_monthly_gmv
+    description: >
+      GMV, number of successful transactions and activity per month, with year-over-year growth.
+      Grain: one row per month.
+    columns:
+      - name: txn_month
+        tests:
+          - unique
+          - not_null
+      - name: gmv_vnd
+        description: Sum of successful transaction amounts in VND.
+        tests:
+          - not_null
+      - name: txn_per_active_user
+        description: Successful transactions divided by active users. Growth-neutral, so it shows seasonality.
+
+  - name: metric_activation
+    description: "Time from signup to first successful transaction. Grain: one row for the whole user base."
+    columns:
+      - name: n_users
+        tests:
+          - not_null
+
+  - name: metric_funnel
+    description: "Session funnel open_app -> view_service -> click_pay -> successful_payment. Grain: one row per step."
+    columns:
+      - name: step
+        tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['open_app', 'view_service', 'click_pay', 'successful_payment']
+      - name: sessions
+        tests:
+          - not_null
+
+  - name: metric_retention
+    description: >
+      Retention by acquisition channel and by signup cohort month. Grain: one row per
+      (group_type, group_value, months_since_signup). Denominator only includes users with enough
+      observation time.
+    columns:
+      - name: group_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['channel', 'cohort_month']
+      - name: retention
+        tests:
+          - not_null
+
+  - name: metric_cross_service
+    description: "Month-1 retention of users with 1 service vs 2+ services in their signup month (correlation only)."
+    columns:
+      - name: service_group
+        tests:
+          - unique
+          - not_null
+
+  - name: metric_service_adoption
+    description: "Share of transacting users who used 2 or more services. Grain: one row."
+
+  - name: metric_payment_failure
+    description: "Failure rate by service and hour of day. Grain: one row per service x hour."
+    columns:
+      - name: service
+        tests:
+          - not_null
+      - name: fail_rate
+        tests:
+          - not_null
+
+  - name: metric_retry
+    description: "Retry behaviour after an original failed payment. Grain: one row."
+
+  - name: metric_voucher_by_age
+    description: "Voucher usage and average ticket size by age group. Grain: one row per age group."
+    columns:
+      - name: age_group
+        tests:
+          - unique
+          - not_null

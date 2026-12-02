@@ -34,14 +34,16 @@ models:
         tests:
           - not_null
           - relationships:
-              to: ref('dim_users')
-              field: user_id
+              arguments:
+                to: ref('dim_users')
+                field: user_id
       - name: merchant_id
         description: NULL for transfers (valid).
         tests:
           - relationships:
-              to: ref('dim_merchants')
-              field: merchant_id
+              arguments:
+                to: ref('dim_merchants')
+                field: merchant_id
       - name: is_success
         description: True when status = 'success'.
         tests:
@@ -68,8 +70,9 @@ models:
         tests:
           - not_null
           - relationships:
-              to: ref('dim_users')
-              field: user_id
+              arguments:
+                to: ref('dim_users')
+                field: user_id
       - name: active_month
         tests:
           - not_null

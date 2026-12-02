@@ -36,7 +36,10 @@ staging  (stg_*, views)                 clean: de-duplicate, standardise, cast t
 marts    (dim_*, fct_*, tables)         clear grain, reusable, tested, documented
    │
    ▼
-analysis (notebook SQL)                 9 business questions answered on marts only
+metrics  (metric_*, tables)             the 9 business questions as reusable, tested models
+   │
+   ▼
+BI / notebook                           dashboards and analysis read the metrics, never raw data
 ```
 
 | Model | Grain (one row = …) |
@@ -62,13 +65,14 @@ Not an error: `merchant_id` is NULL for every `transfer` (peer-to-peer transfers
 
 ## Testing
 
-**54 automated tests** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, plus singular tests for business rules and grain:
+**77 automated tests** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, plus singular tests for business rules and grain:
 
 - no transaction before the user's signup date
 - vouchers only on successful transactions
 - amounts are positive
 - joining vouchers does not change the row count of `fct_transactions`
 - `fct_user_monthly_activity` has one row per user per month
+- metric logic: MAU under definition B is never below definition A, retention is always between 0 and 1, and a funnel step never gains sessions
 
 The missing-`user_id` test on `stg_app_events` is deliberately set to `warn` instead of `error`: it is a known, documented issue that is handled downstream.
 
@@ -82,6 +86,22 @@ The missing-`user_id` test on `stg_app_events` is deliberately set to `warn` ins
 | Retention at month *k* | share of a cohort with ≥ 1 successful transaction in month *k* after signup month. Denominator only includes users who have had enough time to be observed (avoids right-censoring bias) |
 | Funnel | `open_app → view_service → click_pay → successful transaction`, counted per **session** (a success is a transaction by the same user and service within 120 s of the click) |
 | Retry | next transaction of the same user and service within 10 minutes of an original failed one |
+
+## Metrics layer
+
+Every business question is implemented **once** as a dbt model in `models/metrics/`, so any dashboard, analyst or AI assistant reads the same number:
+
+| Model | Question it answers |
+|---|---|
+| `metric_mau_by_definition` | How much does MAU change with the definition of "active"? |
+| `metric_monthly_gmv` | GMV, transactions per active user (seasonality) and YoY growth |
+| `metric_activation` | How long until a new user's first successful transaction? |
+| `metric_funnel` | Where do sessions drop between opening the app and paying? |
+| `metric_retention` | Retention by acquisition channel and by signup cohort |
+| `metric_cross_service` / `metric_service_adoption` | Do multi-service users retain better? |
+| `metric_payment_failure` | Failure rate by service and hour |
+| `metric_retry` | Do users retry after a failed payment, and does it work? |
+| `metric_voucher_by_age` | Who redeems vouchers, and does ticket size change? |
 
 ## Key findings
 
@@ -114,6 +134,7 @@ python data_generation/generate_wallet_data.py   # 1. generate synthetic CSVs in
 python scripts/load_raw.py                       # 2. load CSVs into DuckDB (schema raw)
 
 dbt build                                        # 3. run all models and all tests
+python scripts/export_metrics.py                 #    (optional) export metric tables to exports/*.csv for a BI tool
 dbt docs generate && dbt docs serve              # 4. browse docs and lineage graph
 ```
 
@@ -126,20 +147,23 @@ Because the generator uses a fixed seed (`42`), everyone gets exactly the same d
 ```
 ├── data_generation/generate_wallet_data.py   synthetic data generator
 ├── scripts/load_raw.py                        loads CSVs into DuckDB
+├── scripts/export_metrics.py                  exports metric tables to CSV
 ├── models/
 │   ├── staging/                               stg_* models, sources, tests
-│   └── marts/                                 dim_*, fct_* models, tests, docs
+│   ├── marts/                                 dim_*, fct_* models, tests, docs
+│   └── metrics/                               metric_* models (the 9 business questions)
 ├── tests/                                     singular (business-rule) tests
 └── notebooks/01_exploration_and_analysis.ipynb
 ```
 
 ## Roadmap
 
-- [ ] Metric / semantic layer (single definition per KPI, reusable across tools)
+- [x] Metrics layer: the 9 business questions as tested dbt models
+- [ ] Semantic layer (e.g. dbt Semantic Layer / MetricFlow) so BI tools and AI assistants query metrics by name
 - [ ] Dashboard (5 pages: Overview, Activation & Funnel, Retention, Payments health, Promotion)
 - [ ] Evaluate an LLM on text-to-SQL over these marts and document which missing definitions cause wrong answers
 - [ ] Orchestration (Airflow / n8n) and CI that runs `dbt build` on every pull request
 
 ---
 
-*Author: [Nhi Nguyen Tran Thao] · [Email]*
+*Author: [Your Name] · [LinkedIn](https://www.linkedin.com/) · [Email]*
