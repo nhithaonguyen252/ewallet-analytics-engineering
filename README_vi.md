@@ -166,4 +166,4 @@ Vì dùng seed cố định (`42`), ai chạy cũng ra đúng dữ liệu và đ
 
 ---
 
-*Tác giả: [Tên của bạn] · [LinkedIn](https://www.linkedin.com/) · [Email]*
+*Tác giả: NHI NGUYEN TRAN THAO
