@@ -20,6 +20,6 @@ con = duckdb.connect(DB_PATH)
 con.sql("CREATE SCHEMA IF NOT EXISTS raw")
 for t in TABLES:
     con.sql(f"CREATE OR REPLACE TABLE raw.{t} AS SELECT * FROM read_csv_auto('{CSV_DIR}/{t}.csv')")
-    n = con.sql(f"SELECT COUNT(*) FROM raw.{t}").fetchone()[0]
+    n = con.sql(f"SELECT COUNT(*) FROM raw.{t}").fetchall()[0][0]
     print(f"raw.{t:20s} {n:>10,d} rows")
 con.close()
