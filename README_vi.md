@@ -25,7 +25,7 @@ Khi mỗi team tự định nghĩa KPI theo cách riêng (ví dụ *người dù
 | Dịch vụ | QR, chuyển tiền, nạp ĐT, hóa đơn, vé phim, vé xe |
 
 ## Kiến trúc
-
+![dbt lineage graph](docs/lineage.jpg)
 ```
 raw (CSV -> DuckDB schema `raw`)        không bao giờ sửa
    │
