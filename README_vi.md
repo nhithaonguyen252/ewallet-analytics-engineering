@@ -2,11 +2,13 @@
 
 > 🇬🇧 English version: [README.md](README.md)
 
-Dự án analytics engineering từ đầu đến cuối trên **bộ dữ liệu ví điện tử giả lập** (thanh toán QR, chuyển tiền, nạp tiền điện thoại, hóa đơn, vé phim, vé xe buýt, voucher). Dự án biến dữ liệu thô nhiều lỗi thành các model đã được kiểm thử và có tài liệu, rồi trả lời 9 câu hỏi kinh doanh với **một định nghĩa duy nhất cho mỗi chỉ số**.
+Dự án analytics engineering từ đầu đến cuối trên **bộ dữ liệu ví điện tử giả lập** (thanh toán QR, chuyển tiền, nạp tiền điện thoại, hóa đơn, vé phim, vé xe buýt, voucher). Dự án biến dữ liệu thô nhiều lỗi thành các model đã được kiểm thử và có tài liệu, trả lời các câu hỏi kinh doanh với **một định nghĩa duy nhất cho mỗi chỉ số**, và trình bày bằng dashboard 5 trang.
 
 > ⚠️ **Toàn bộ dữ liệu là giả lập**, sinh bằng `data_generation/generate_wallet_data.py` (seed cố định, chạy lại ra đúng kết quả). Đây không phải dữ liệu thật của bất kỳ công ty nào. Các lỗi dữ liệu và quy luật hành vi được cài có chủ đích để việc kiểm thử và phân tích có cái để tìm.
 
-**Công nghệ:** DuckDB · dbt (dbt-duckdb) · SQL (CTE, window function) · Python (Faker, pandas, numpy) · Git/GitHub
+**Công nghệ:** DuckDB · dbt (dbt-duckdb) · SQL (CTE, window function) · Python (Faker, pandas, numpy) · Looker Studio · Git/GitHub
+
+**Dashboard:** [Mở dashboard Looker Studio](<https://datastudio.google.com/reporting/87b69c92-7bc9-4649-9d97-3cc5cbc53768>) · [Bản PDF](docs/dashboard.pdf)
 
 ---
 
@@ -36,7 +38,7 @@ staging  (stg_*, view)                  làm sạch: bỏ trùng, chuẩn hóa, 
 marts    (dim_*, fct_*, bảng)           grain rõ ràng, dùng lại được, có test và tài liệu
    │
    ▼
-metrics  (metric_*, bảng)               9 câu hỏi kinh doanh thành các model dùng lại được, có test
+metrics  (metric_*, bảng)               các câu hỏi kinh doanh thành model dùng lại được, có test
    │
    ▼
 BI / notebook                           dashboard và phân tích đọc từ metrics, không đọc dữ liệu thô
@@ -86,6 +88,7 @@ Test thiếu `user_id` ở `stg_app_events` được đặt mức `warn` thay v�
 | Retention tháng *k* | tỷ lệ người trong cohort có ≥ 1 giao dịch thành công ở tháng thứ *k* sau tháng đăng ký. Mẫu số chỉ gồm người đã đủ thời gian quan sát (tránh sai lệch do dữ liệu bị cắt cuối kỳ) |
 | Funnel | `open_app → view_service → click_pay → giao dịch thành công`, đếm theo **phiên** (thành công là giao dịch của cùng user và dịch vụ trong vòng 120 giây sau khi bấm) |
 | Thử lại | giao dịch kế tiếp của cùng user và dịch vụ trong vòng 10 phút sau một giao dịch fail gốc |
+| Tỷ lệ fail | số lượt fail ÷ tất cả lượt thử (gồm cả thử lại), luôn tính bằng `SUM(fail) / SUM(lượt thử)` ở lớp BI, không lấy trung bình của các tỷ lệ |
 
 ## Tầng metric
 
@@ -95,25 +98,49 @@ Mỗi câu hỏi kinh doanh được cài **đúng một lần** thành model db
 |---|---|
 | `metric_mau_by_definition` | MAU thay đổi bao nhiêu theo định nghĩa "active"? |
 | `metric_monthly_gmv` | GMV, số giao dịch trên mỗi người dùng (mùa vụ) và tăng trưởng YoY |
-| `metric_activation` | Người dùng mới mất bao lâu để có giao dịch thành công đầu tiên? |
+| `metric_activation` | Người dùng mới mất bao lâu để có giao dịch thành công đầu tiên? (tóm tắt) |
+| `metric_activation_buckets` | Cùng câu hỏi trên dưới dạng phân bố: cùng ngày, 1-3, 4-7, 8-30, 31+ ngày, chưa từng |
 | `metric_funnel` | Phiên rớt nhiều nhất ở đâu giữa mở app và thanh toán? |
 | `metric_retention` | Retention theo kênh đăng ký và theo cohort tháng đăng ký |
 | `metric_cross_service` / `metric_service_adoption` | Người dùng nhiều dịch vụ có giữ chân tốt hơn không? |
 | `metric_payment_failure` | Tỷ lệ fail theo dịch vụ và theo giờ |
 | `metric_retry` | Người dùng có thử lại sau khi fail không, và có thành công không? |
 | `metric_voucher_by_age` | Ai dùng voucher, và giá trị giao dịch có đổi không? |
+| `metric_voucher_intensity` | Lượt dùng voucher tập trung ở nhóm người dùng nào? |
+
+## Dashboard
+
+Dashboard Looker Studio 5 trang đọc các bảng metric đã xuất (`exports/*.csv`). Tiêu đề mỗi trang là một kết luận, và mỗi trang có hộp "Reading this page" gồm phát hiện, hành động gợi ý và giới hạn.
+
+[Mở dashboard](<https://datastudio.google.com/reporting/87b69c92-7bc9-4649-9d97-3cc5cbc53768>) · [Bản PDF](docs/dashboard.pdf)
+
+| Tổng quan | Activation & funnel |
+|---|---|
+| ![Tổng quan](docs/dashboard_1_overview.png) | ![Activation](docs/dashboard_2_activation_funnel.png) |
+
+| Retention | Sức khỏe thanh toán |
+|---|---|
+| ![Retention](docs/dashboard_3_retention.png) | ![Thanh toán](docs/dashboard_4_payments.png) |
+
+![Khuyến mãi](docs/dashboard_5_promotion.png)
+
+Các lựa chọn thiết kế đáng chú ý:
+- Tỷ lệ luôn tính bằng `SUM(tử số) / SUM(mẫu số)` (ví dụ `SUM(n_failed) / SUM(n_attempts)`), không lấy trung bình các tỷ lệ theo dòng, để nhóm lớn và nhóm nhỏ được tính đúng trọng số.
+- Heatmap retention để trống các cohort gần đây ở những tháng chưa quan sát được, thay vì hiện 0%.
+- Trục bắt đầu từ 0 khi so sánh các cột (ví dụ giá trị giao dịch có và không có voucher).
 
 ## Phát hiện chính
 
-1. **"Active user" mơ hồ.** Đếm theo mở app ra MAU cao hơn 11 đến 18% so với đếm giao dịch thành công (11/2025: 4.270 so với 3.805). Cần một định nghĩa chuẩn. Đề xuất: A cho báo cáo kinh doanh, C cho phân tích mức độ tương tác.
+1. **"Active user" mơ hồ.** Đếm theo mở app ra MAU cao hơn 11 đến 18% so với đếm giao dịch thành công (11/2025: 4.270 so với 3.805; 10/2026: 6.450 so với 5.443). Cần một định nghĩa chuẩn. Đề xuất: A cho báo cáo kinh doanh, C cho phân tích mức độ tương tác.
 2. **Chỗ rớt lớn nhất của funnel là giữa xem dịch vụ và bấm thanh toán:** 450.066 phiên → 337.833 xem (75,1%) → 197.338 bấm thanh toán (58,4%) → 172.463 thành công (87,4%).
 3. **Kênh đăng ký quyết định retention.** Retention tháng 1: referral 75,3%, organic 68,7%, partner 59,1%, ads 47,2%. Quảng cáo mang về nhiều người nhưng khoảng một nửa không quay lại.
-4. **Vé phim fail gấp gần 3 lần vào giờ cao điểm:** 17,9% lúc 19h đến 21h so với 6,1% giờ khác, trong khi các dịch vụ còn lại quanh 3%. Gợi ý vấn đề quá tải ở một dịch vụ, không phải lỗi chung của ví.
-5. **Khoảng 40% người dùng bỏ đi sau khi thanh toán lỗi**; trong số người thử lại trong 10 phút, 84,9% thành công.
-6. **Người dùng nhiều dịch vụ giữ chân tốt hơn:** retention tháng 1 là 72,8% so với 59,9% của người dùng một dịch vụ (41,5% người dùng dùng từ 2 dịch vụ). Đây là tương quan, chưa chứng minh nhân quả.
-7. **Activation:** median 4 ngày đến giao dịch thành công đầu tiên (p90 = 30 ngày); 19,1% giao dịch ngay ngày đăng ký, 64,7% trong 7 ngày.
+4. **Vé phim fail gấp khoảng 3 lần vào giờ cao điểm:** 17,9% lúc 19:00 đến 21:59 so với 6,1% giờ khác, trong khi các dịch vụ còn lại quanh 3%. Gợi ý vấn đề quá tải ở một dịch vụ, không phải lỗi chung của ví.
+5. **Khoảng 40% giao dịch fail gốc không được thử lại trong 10 phút** (6.903 giao dịch fail gốc); trong số người thử lại, 84,9% thành công.
+6. **Người dùng nhiều dịch vụ giữ chân tốt hơn:** retention tháng 1 là 72,8% so với 59,9% của người dùng một dịch vụ (41,5% người dùng có giao dịch dùng từ 2 dịch vụ). Đây là tương quan, chưa chứng minh nhân quả.
+7. **Activation:** median 4 ngày đến giao dịch thành công đầu tiên (p90 = 30 ngày). Trong số người có giao dịch, 19,1% giao dịch ngay ngày đăng ký và 64,7% trong 7 ngày; 2,3% tất cả người dùng chưa từng giao dịch.
 8. **Mùa vụ lộ ra khi loại bỏ yếu tố tăng trưởng:** số giao dịch trên mỗi người dùng active tăng từ ~2,1 lên 2,35 đến 2,47 vào tháng 11, 12, 1, 2.
 9. **Voucher nghiêng về người trẻ:** 38,2% giao dịch thành công của nhóm 18-24 dùng voucher so với ~16% ở các nhóm khác. Giá trị giao dịch gần như bằng nhau khi có hoặc không có voucher (263.686 so với 266.862 VND).
+10. **Việc dùng voucher tập trung:** khoảng 10% người dùng voucher (từ 6 lượt trở lên) chiếm ~28% tổng lượt dùng, và 119 người dùng từ 11 lượt trở lên. Đây là manh mối để rà soát điều kiện, chưa phải bằng chứng lạm dụng, vì người dùng voucher nhiều cũng giao dịch nhiều hơn.
 
 ## Hạn chế
 
@@ -121,11 +148,12 @@ Mỗi câu hỏi kinh doanh được cài **đúng một lần** thành model db
 - Phân tích voucher chỉ thấy voucher *đã dùng*, không thấy voucher được tặng mà bỏ qua, nên muốn kết luận nhân quả cần A/B test. `start_date`/`end_date` của voucher là ngẫu nhiên và không được dùng.
 - ~1% click event thiếu `user_id` nên bước cuối của funnel bị thấp hơn thực tế một chút.
 - Tỷ lệ "chưa từng giao dịch" (2,3%) hơi cao với người đăng ký ở những tuần cuối kỳ.
-- Chưa có dashboard, semantic layer hay orchestration (xem Roadmap).
+- "Không thử lại" nghĩa là không có lần thử mới cho cùng dịch vụ trong 10 phút; một số người có thể quay lại sau.
+- Dashboard đọc bản CSV tĩnh, nên không tự cập nhật khi model thay đổi. Chưa có semantic layer hay orchestration (xem Roadmap).
 
 ## Cách chạy
 
-Cần Python 3.9+. Chạy mọi lệnh từ thư mục gốc của dự án.
+Cần Python 3.9 đến 3.12 (dbt-duckdb có thể chưa hỗ trợ các bản Python mới nhất). Chạy mọi lệnh từ thư mục gốc của dự án.
 
 ```bash
 pip install -r requirements.txt
@@ -134,7 +162,7 @@ python data_generation/generate_wallet_data.py   # 1. sinh CSV giả lập vào 
 python scripts/load_raw.py                       # 2. nạp CSV vào DuckDB (schema raw)
 
 dbt build                                        # 3. chạy toàn bộ model và test
-python scripts/export_metrics.py                 #    (tuỳ chọn) xuất bảng metric ra exports/*.csv cho công cụ BI
+python scripts/export_metrics.py                 #    xuất bảng metric ra exports/*.csv cho dashboard
 dbt docs generate && dbt docs serve              # 4. xem tài liệu và sơ đồ lineage
 ```
 
@@ -151,19 +179,21 @@ Vì dùng seed cố định (`42`), ai chạy cũng ra đúng dữ liệu và đ
 ├── models/
 │   ├── staging/                               model stg_*, sources, test
 │   ├── marts/                                 model dim_*, fct_*, test, tài liệu
-│   └── metrics/                               model metric_* (9 câu hỏi kinh doanh)
+│   └── metrics/                               model metric_* (các câu hỏi kinh doanh)
 ├── tests/                                     test riêng (quy tắc nghiệp vụ)
+├── exports/                                   bảng metric dạng CSV (đầu vào của dashboard)
+├── docs/                                      sơ đồ lineage và ảnh chụp dashboard
 └── notebooks/01_exploration_and_analysis.ipynb
 ```
 
 ## Roadmap
 
-- [x] Tầng metric: 9 câu hỏi kinh doanh thành model dbt có test
+- [x] Tầng metric: các câu hỏi kinh doanh thành model dbt có test
+- [x] Dashboard 5 trang: Tổng quan, Activation & Funnel, Retention, Sức khỏe thanh toán, Khuyến mãi
 - [ ] Semantic layer (ví dụ dbt Semantic Layer / MetricFlow) để công cụ BI và trợ lý AI truy vấn chỉ số theo tên
-- [ ] Dashboard 5 trang: Tổng quan, Activation & Funnel, Retention, Sức khỏe thanh toán, Khuyến mãi
 - [ ] Đánh giá LLM trả lời câu hỏi bằng text-to-SQL trên các marts và ghi lại định nghĩa nào còn thiếu khiến AI trả lời sai
 - [ ] Orchestration (Airflow / n8n) và CI chạy `dbt build` cho mỗi pull request
 
 ---
 
-*Tác giả: NHI NGUYEN TRAN THAO
+*Tác giả: Nhi Nguyen Tran Thao 
