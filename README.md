@@ -27,7 +27,7 @@ Teams get different numbers for the "same" KPI when each one defines it differen
 | Services | QR payment, transfer, top-up, bill, movie, bus |
 
 ## Architecture
-![dbt lineage graph](docs/lineage.jpg)
+![dbt lineage graph]()
 ```
 raw (CSV -> DuckDB schema `raw`)        never modified
    │
