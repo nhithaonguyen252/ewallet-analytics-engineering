@@ -67,7 +67,7 @@ Not an error: `merchant_id` is NULL for every `transfer` (peer-to-peer transfers
 
 ## Testing
 
-**77 automated tests** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, plus singular tests for business rules and grain:
+**84 automated tests** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, plus singular tests for business rules and grain:
 
 - no transaction before the user's signup date
 - vouchers only on successful transactions
@@ -75,6 +75,7 @@ Not an error: `merchant_id` is NULL for every `transfer` (peer-to-peer transfers
 - joining vouchers does not change the row count of `fct_transactions`
 - `fct_user_monthly_activity` has one row per user per month
 - metric logic: MAU under definition B is never below definition A, retention is always between 0 and 1, and a funnel step never gains sessions
+- voucher redemptions in `metric_voucher_intensity` add up exactly to the redemptions in the source (41,425)
 
 The missing-`user_id` test on `stg_app_events` is deliberately set to `warn` instead of `error`: it is a known, documented issue that is handled downstream.
 
