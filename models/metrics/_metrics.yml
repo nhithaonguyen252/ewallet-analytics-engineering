@@ -103,3 +103,24 @@ models:
         tests:
           - unique
           - not_null
+  - name: metric_activation_buckets
+    description: "Share of all users by days from signup to first successful transaction."
+    columns:
+      - name: bucket_order
+        tests:
+          - unique
+          - not_null
+      - name: bucket
+        tests:
+          - not_null
+
+  - name: metric_voucher_intensity
+    description: "How concentrated voucher redemptions are across users."
+    columns:
+      - name: bucket_order
+        tests:
+          - unique
+          - not_null
+      - name: bucket
+        tests:
+          - not_null

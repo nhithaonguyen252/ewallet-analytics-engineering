@@ -1,0 +1,2 @@
+n_users,n_users_with_txn,share_never_transacted,median_days,p90_days,share_same_day,share_within_7_days
+20000,19547,0.023,4.0,30.0,0.191,0.647

@@ -14,3 +14,7 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 .DS_Store
+
+# Keep the small metric exports used by the dashboard
+!exports/
+!exports/*.csv

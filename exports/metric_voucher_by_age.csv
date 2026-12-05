@@ -1,0 +1,5 @@
+age_group,n_success_txn,n_voucher_txn,voucher_share,avg_amount_with_voucher_vnd,avg_amount_without_voucher_vnd
+45+,20864,3378,0.162,272902,271565
+25-34,65140,10618,0.163,260233,266796
+35-44,34637,5810,0.168,265982,266389
+18-24,56663,21619,0.382,263325,265007

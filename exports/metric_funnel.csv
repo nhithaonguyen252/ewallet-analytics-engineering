@@ -1,0 +1,5 @@
+step_order,step,sessions,rate_vs_previous_step,rate_vs_first_step
+1,open_app,450066,,1.0
+2,view_service,337833,0.751,0.751
+3,click_pay,197338,0.584,0.438
+4,successful_payment,172463,0.874,0.383
