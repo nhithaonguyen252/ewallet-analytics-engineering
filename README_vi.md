@@ -67,7 +67,7 @@ Không phải lỗi: `merchant_id` null ở mọi giao dịch `transfer` (chuy�
 
 ## Kiểm thử
 
-**77 test tự động** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, cộng các test riêng cho quy tắc nghiệp vụ và grain:
+**84 test tự động** (`dbt test`): `unique`, `not_null`, `accepted_values`, `relationships`, cộng các test riêng cho quy tắc nghiệp vụ và grain:
 
 - không có giao dịch trước ngày đăng ký
 - voucher chỉ gắn với giao dịch thành công
@@ -75,7 +75,8 @@ Không phải lỗi: `merchant_id` null ở mọi giao dịch `transfer` (chuy�
 - JOIN voucher không làm đổi số dòng của `fct_transactions`
 - `fct_user_monthly_activity` chỉ có một dòng cho mỗi người dùng mỗi tháng
 - logic chỉ số: MAU theo định nghĩa B không bao giờ thấp hơn định nghĩa A, retention luôn nằm trong khoảng 0 đến 1, và một bước funnel không thể có thêm phiên so với bước trước
-
+- voucher redemptions in `metric_voucher_intensity` add up exactly to the redemptions in the source (41,425)
+  
 Test thiếu `user_id` ở `stg_app_events` được đặt mức `warn` thay vì `error` có chủ đích: đây là vấn đề đã biết, đã ghi nhận và được xử lý ở các lớp sau.
 
 ## Định nghĩa chỉ số
